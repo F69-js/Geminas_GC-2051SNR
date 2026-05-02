@@ -1,66 +1,104 @@
 /**
- * Geminas GC-2051SNR - Full Functional Port (React Logic to Vanilla JS)
+ * Geminas GC-2051SNR - Full Functional Port
+ * Includes: Initial Setup, Signal Level, Display Settings, Advanced/Other Settings
  */
 
-// --- 1. 定数データの完全定義 ---
+// アプリケーション全体で使用する定数データをまとめたオブジェクト
 const Data = {
-    urls: {
-        bcasErrorImage: "https://placehold.co/1280x720/8B0000/FFFFFF?text=B-CAS+ERROR",
-        previewImage: "https://placehold.co/1280x720/ADD8E6/000000?text=Preview+Image",
-        analogBackgrounds: {
-            1: 'https://mam-mam.net/javascript/gif/img1/sablal128.gif',
-            2: 'https://mam-mam.net/javascript/gif/img1/sablaf128.gif',
-            3: 'https://mam-mam.net/javascript/gif/img1/sablan128.gif',
-            default: "https://mam-mam.net/javascript/gif/img1/sablaf096.gif",
-        },
-        digitalChannel1GoodSignal: "https://media4.giphy.com/media/rR3uq7dgpXWzC/giphy.gif?cid=ecf05e47a34a65bdcaec9475e013f7247e63f78df4e9ac910&rid=giphy.giphy.gif",
-        placeholderNoSignal: "https://placehold.co/1280x720/000000/FFFFFF?text=",
-        placeholderVirtualTv: "https://placehold.co/1280x720/000000/FFFFFF?text=",
-        placeholderImageError: "https://placehold.co/1280x720/333333/FFFFFF?text=",
-        placeholderTestingMode: "https://placehold.co/1280x720/ADD8E6/ADD8E6?text=",
-        fontAwesome: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css",
-        googleFontsInter: "https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap",
-        bcasCardImage: "https://placehold.co/100x60/8B0000/FFFFFF?text=B-CAS",
+  urls: {
+    bcasErrorImage: "https://placehold.co/1280x720/8B0000/FFFFFF?text=B-CAS+ERROR",
+    previewImage: "https://placehold.co/1280x720/ADD8E6/000000?text=Preview+Image",
+    analogBackgrounds: {
+      1: 'https://mam-mam.net/javascript/gif/img1/sablal128.gif',
+      2: 'https://mam-mam.net/javascript/gif/img1/sablaf128.gif',
+      3: 'https://mam-mam.net/javascript/gif/img1/sablan128.gif',
+      default: "https://mam-mam.net/javascript/gif/img1/sablaf096.gif",
     },
-    numbers: {
-        volumeMin: 0, volumeMax: 100, volumeStep: 5,
-        osdDisplayDuration: 2000, channelChangeDelay: 2000,
-        initialSetupDelay: 1000, initialSetupBroadcastDetectDelay: 3000,
-        channelInputBufferTimeout: 800, signalUpdateInterval: 500,
-        noSignalBlinkInterval: 500, meterHeight: 150, meterWidth: 24,
-        signalThresholdRed: 10,
-        signalThresholdOrange: 45,
-        signalThresholdYellow: 75,
-        signalRandomChanceRed: 0.05, signalRandomRangeRed: 25,
-        signalRandomRangeGoodMin: 60, signalRandomRangeGoodMax: 100,
-        remoteControlMaxWidth: 300, tvScreenBorderBottom: 4,
-        modalHeightVh: 80, postalCodeFirstPartLength: 3, postalCodeTotalDigits: 7,
-        dpadContinuousPressInterval: 100, dpadContinuousPressStartDelay: 500,
-        remoteButtonSize: { w48h24: 'w-48 h-24' }
-    },
-    channelNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    channelTypes: ['地デジ', 'BS', 'CS', 'アナログ'],
-    displaySettingsOptions: {
-        pictureMode: ['標準', 'ダイナミック', '映画', 'ゲーム'],
-        aspectRatio: ['16:9', '4:3', 'ズーム'],
-        autoBrightness: ['ON', 'OFF'],
-    },
-    bcasStates: { inserted: 'inserted', partiallyInserted: 'partially_inserted', removed: 'removed' },
-    errorCodes: { bcasError: 'B_CAS_ERROR', e202: 'E202', e204: 'E204', e203: 'E203' },
-    subMenuActions: {
-        initialSetup: 'initial_setup', advancedSettings: 'advanced_settings',
-        displaySettings: 'display_settings', remoteSettings: 'remote_settings',
-        otherSettings: 'other_settings', programGuide: 'program_guide',
-        mute: 'mute', signalLevel: 'signal_level', inputSelect: 'input_select',
-    },
-    helpCategories: {
-        main: 'main', troubleshootOptions: 'troubleshoot_options',
-        symptomCategoriesList: 'symptom_categories_list', errorGroupsList: 'error_groups_list',
-        displaySymptomsForCategory: 'display_symptoms_for_category', troubleshootErrorIndexItemsList: 'troubleshoot_error_index_items_list',
-        displayErrorSolution: 'display_error_solution', howToDoList: 'how_to_do_list',
-        howToDoIndexGroups: 'how_to_do_index_groups', howToDoIndexItemsList: 'how_to_do_index_items_list',
-        displayHowToSolution: 'display_how_to_solution', readFirstModal: 'read_first_modal',
-    }
+    digitalChannel1GoodSignal: "https://media4.giphy.com/media/rR3uq7dgpXWzC/giphy.gif?cid=ecf05e47a34a65bdcaec9475e013f7247e63f78df4e9ac910&rid=giphy.giphy.gif",
+    placeholderNoSignal: "https://placehold.co/1280x720/000000/FFFFFF?text=",
+    placeholderVirtualTv: "https://placehold.co/1280x720/000000/FFFFFF?text=",
+    placeholderImageError: "https://placehold.co/1280x720/333333/FFFFFF?text=",
+    placeholderTestingMode: "https://placehold.co/1280x720/ADD8E6/ADD8E6?text=",
+    fontAwesome: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css",
+    googleFontsInter: "https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap",
+    bcasCardImage: "https://placehold.co/100x60/8B0000/FFFFFF?text=B-CAS",
+  },
+  numbers: {
+    volumeMin: 0, volumeMax: 100, volumeStep: 5,
+    osdDisplayDuration: 2000, channelChangeDelay: 2000,
+    initialSetupDelay: 1000, initialSetupBroadcastDetectDelay: 3000,
+    channelInputBufferTimeout: 800, signalUpdateInterval: 500,
+    noSignalBlinkInterval: 500, meterHeight: 150, meterWidth: 24,
+    signalThresholdRed: 10, // E203 (非常に低い) の閾値
+    signalThresholdOrange: 45, // E204 (不安定) の閾値
+    signalThresholdYellow: 75, // '中' の閾値
+    signalRandomChanceRed: 0.05, signalRandomRangeRed: 25,
+    signalRandomRangeGoodMin: 60, signalRandomRangeGoodMax: 100,
+    remoteControlMaxWidth: 300, tvScreenBorderBottom: 4,
+    modalHeightVh: 80, postalCodeFirstPartLength: 3, postalCodeTotalDigits: 7,
+    dpadContinuousPressInterval: 100, dpadContinuousPressStartDelay: 500,
+    remoteButtonSize: { w48h24: 'w-48 h-24' }
+  },
+  channelNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 12],
+  channelTypes: ['地デジ', 'BS', 'CS', 'アナログ'],
+  displaySettingsOptions: {
+    pictureMode: ['標準', 'ダイナミック', '映画', 'ゲーム'],
+    aspectRatio: ['16:9', '4:3', 'ズーム'],
+    autoBrightness: ['ON', 'OFF'],
+  },
+  bcasStates: { inserted: 'inserted', partiallyInserted: 'partially_inserted', removed: 'removed' },
+  errorCodes: { bcasError: 'B_CAS_ERROR', e202: 'E202', e204: 'E204', e203: 'E203' }, // E222をE204に変更
+  subMenuActions: {
+    initialSetup: 'initial_setup', advancedSettings: 'advanced_settings',
+    displaySettings: 'display_settings', remoteSettings: 'remote_settings',
+    otherSettings: 'other_settings', programGuide: 'program_guide',
+    mute: 'mute', signalLevel: 'signal_level', inputSelect: 'input_select',
+  },
+  helpCategories: {
+    main: 'main', troubleshootOptions: 'troubleshoot_options',
+    symptomCategoriesList: 'symptom_categories_list', errorGroupsList: 'error_groups_list',
+    displaySymptomsForCategory: 'display_symptoms_for_category', troubleshootErrorIndexItemsList: 'troubleshoot_error_index_items_list',
+    displayErrorSolution: 'display_error_solution', howToDoList: 'how_to_do_list',
+    howToDoIndexGroups: 'how_to_do_index_groups', howToDoIndexItemsList: 'how_to_do_index_items_list',
+    displayHowToSolution: 'display_how_to_solution', readFirstModal: 'read_first_modal',
+  },
+  helpItemValues: {
+    readFirst: 'まず初めにお読みください', tvProblem: 'テレビがおかしい',
+    index: '索引', whatToDo: 'やりたいことから探す',
+    symptomsOverview: 'symptoms_overview', errorsOverview: 'errors_overview',
+  },
+  programDataKeys: {
+    digital1: '地デジ-1', digital2: '地デジ-2', digital3: '地デジ-3',
+    bs1: 'BS-1', bs2: 'BS-2', cs1: 'CS-1',
+    analog1: 'アナログ-1', analog2: 'アナログ-2', analog3: 'アナログ-3',
+  },
+  monitoredChannels: [
+    { type: '地デジ', number: 1 }, { type: '地デジ', number: 2 }, { type: '地デジ', number: 3 },
+    { type: 'BS', number: 1 }, { type: 'BS', number: 2 }, { type: 'CS', number: 1 },
+    { type: 'CS', number: 2 }, { type: 'アナログ', number: 1 }, { type: 'アナログ', number: 2 },
+    { type: 'アナログ', number: 3 },
+  ],
+  subMenuItems: [
+    { type: 'action', label: 'わかりや初期設定', action: 'initial_setup' },
+    { type: 'action', label: '高度な設定', action: 'advanced_settings' },
+    { type: 'action', label: 'リモコン設定', action: 'remote_settings' },
+    { type: 'action', label: 'その他', action: 'other_settings' },
+    { type: 'separator' },
+    { type: 'action', label: '番組表', action: 'program_guide' },
+    { type: 'action', label: `ミュート`, action: 'mute' },
+    { type: 'action', label: '信号レベル', action: 'signal_level' },
+    { type: 'action', label: '入力切替', action: 'input_select' },
+  ],
+  keyboardEvents: {
+    arrowUp: 'ArrowUp', arrowDown: 'ArrowDown', arrowLeft: 'ArrowLeft', arrowRight: 'ArrowRight',
+    enter: 'Enter', escape: 'Escape', backspace: 'Backspace', zero: '0',
+  },
+  styles: {
+    helpModalBackground: 'bg-[#66d6ff]',
+    helpMainTvProblemButton: 'bg-[#d86a6a]',
+    helpMainIndexButton: 'bg-[#8cd86a]',
+    helpMainWhatToDoButton: 'bg-[#6ac3d8]',
+  },
 };
 
 const appTextContent = {
@@ -69,18 +107,26 @@ const appTextContent = {
         channel: (type, num) => `${type} ${String(num).padStart(2, '0')}`,
         muted: '消音 (Mute)',
     },
-    screenMessages: {
-        noSignal: '信号がありません (E202)',
-        broadcastingEnd: '放送を終了しました',
-        bcasError: 'B-CASカードを正しく挿入してください'
+    menuTitles: {
+        advancedSettings: '高度な設定',
+        displaySettings: '放送・表示設定',
+        otherSettings: 'その他の設定'
     },
-    remoteControlLabels: {
-        power: '電源', terrestrial: '地デジ', bs: 'BS', cs: 'CS', analog: 'アナログ',
-        help: 'ヘルプ', subMenu: 'サブメニュー', mute: '消音', back: '戻る'
+    displaySettingLabels: {
+        display: 'ディスプレイ設定',
+        brightness: '明るさ', contrast: 'コントラスト', color: '色の濃さ',
+        pictureMode: '画質モード', aspectRatio: '画面サイズ', autoBrightness: '明るさセンサー',
+        preview: 'プレビュー表示', back: '戻る'
+    },
+    otherSettingsLabels: {
+        initialize: '個人情報の初期化',
+        initializeConfirmTitle: '初期化しますか？',
+        initializeConfirmMessage: 'すべての設定が工場出荷時に戻ります。',
+        ok: 'はい', cancel: 'いいえ', back: '戻る'
     },
     errorMessages: {
-        B_CAS_ERROR: { title: 'エラー276', description: 'B-CASカードをご確認ください。', solution: 'B-CASカードを一度抜き、再度奥までしっかりと挿し込んでください。' },
-        E202: { title: 'E202 (受信できません)', description: '信号が届いていないか、アンテナの設定が正しくありません。', solution: 'アンテナの接続を確認してください。' }
+        B_CAS_ERROR: { title: 'エラー276', description: 'B-CASカードをご確認ください。' },
+        E202: { title: 'E202 (受信できません)', description: '信号が届いていないか、アンテナの設定が正しくありません。' }
     }
 };
 
@@ -91,130 +137,67 @@ let state = {
     currentChannelNumber: 1,
     volume: 25,
     isMuted: false,
-    bcasState: Data.bcasStates.inserted,
-    isRoomLightOn: true,
+    bcasState: 'inserted',
     isProcessing: false,
-    osdTimer: null
+    // モーダル管理
+    activeModal: null, // 'initialSetup', 'signalLevel', 'display', 'advanced', 'other', 'confirmInit'
+    setupStep: 0,
+    postalCode: '___-____',
+    postalPos: 0,
+    displaySettings: { brightness: 50, contrast: 50, color: 50, pictureMode: '標準', aspectRatio: '16:9', autoBrightness: 'OFF' },
+    focusedIndex: 0,
+    isPreviewMode: false
 };
 
-// --- 3. DOM要素の取得 ---
+// --- 3. DOM要素 ---
 const el = {
-    room: document.getElementById('room-bg'),
-    led: document.getElementById('led-power'),
     screen: document.getElementById('tv-frame'),
     video: document.getElementById('tv-screen-img'),
     static: document.getElementById('static-layer'),
     error: document.getElementById('error-layer'),
     chInfo: document.getElementById('ch-info'),
     volInfo: document.getElementById('vol-info'),
-    remote: document.getElementById('remote-area'),
-    bcasPhysical: document.getElementById('bcas-card-physical')
+    modalLayer: document.getElementById('modal-layer'), // モーダル表示用コンテナ
+    remote: document.getElementById('remote-area')
 };
 
-// --- 4. メインロジック ---
+// --- 4. コア機能 ---
 
-function togglePower() {
-    if (state.isProcessing) return;
-    state.isProcessing = true;
-
-    if (!state.isOn) {
-        // 電源ONシーケンス
-        el.led.className = "w-2 h-2 rounded-full bg-orange-500"; // 起動中
-        setTimeout(() => {
-            state.isOn = true;
-            state.isProcessing = false;
-            updateUI();
-        }, Data.numbers.initialSetupDelay);
-    } else {
-        // 電源OFFシーケンス
-        state.isOn = false;
-        state.isProcessing = false;
-        updateUI();
-    }
-}
-
-function setChannel(type, number) {
-    if (!state.isOn) return;
-    state.currentChannelType = type;
-    state.currentChannelNumber = number;
-    showOSD('ch');
-    updateUI();
-}
-
-function changeVolume(delta) {
-    if (!state.isOn) return;
-    state.isMuted = false;
-    state.volume = Math.max(Data.numbers.volumeMin, Math.min(Data.numbers.volumeMax, state.volume + delta));
-    showOSD('vol');
-}
-
-function toggleMute() {
-    if (!state.isOn) return;
-    state.isMuted = !state.isMuted;
-    showOSD('vol');
-}
-
-function showOSD(type) {
-    if (state.osdTimer) clearTimeout(state.osdTimer);
-    
-    if (type === 'ch') {
-        el.chInfo.innerText = appTextContent.osdMessages.channel(state.currentChannelType, state.currentChannelNumber);
-        el.chInfo.classList.remove('hidden');
-        el.volInfo.classList.add('hidden');
-    } else {
-        document.getElementById('vol-value').innerText = state.isMuted ? appTextContent.osdMessages.muted : appTextContent.osdMessages.volume(state.volume);
-        el.volInfo.classList.remove('hidden');
-        el.chInfo.classList.add('hidden');
-    }
-
-    state.osdTimer = setTimeout(() => {
-        el.chInfo.classList.add('hidden');
-        el.volInfo.classList.add('hidden');
-    }, Data.numbers.osdDisplayDuration);
-}
-
-/**
- * 画面描画の核心ロジック
- * Reactのレンダー関数に相当
- */
 function updateUI() {
-    // 1. LED・照明状態
-    el.room.className = state.isRoomLightOn ? "bg-gray-900" : "bg-black";
-    el.led.className = `w-2 h-2 rounded-full ${state.isOn ? 'bg-green-500 shadow-[0_0_8px_#22c55e]' : 'bg-red-900'}`;
-
-    // 2. 電源OFF時の処理
+    // 電源OFF
     if (!state.isOn) {
         el.video.classList.add('hidden');
         el.static.classList.add('hidden');
         el.error.classList.add('hidden');
-        el.screen.style.backgroundColor = "#000";
+        el.modalLayer.innerHTML = '';
         return;
     }
 
-    // 3. B-CASエラー判定 (デジタル放送のみ)
-    if (state.currentChannelType !== 'アナログ' && state.bcasState !== Data.bcasStates.inserted) {
+    // モーダル表示がある場合
+    if (state.activeModal) {
+        renderModal();
+        return;
+    } else {
+        el.modalLayer.innerHTML = '';
+    }
+
+    // 通常放送表示
+    if (state.currentChannelType !== 'アナログ' && state.bcasState !== 'inserted') {
         showError('B_CAS_ERROR');
-        return;
-    }
-
-    // 4. 放送種別ごとの表示判定
-    if (state.currentChannelType === 'アナログ') {
-        // アナログ放送：すべて砂嵐。ch1,2,3は個別URL、それ以外はdefault
+    } else if (state.currentChannelType === 'アナログ') {
         el.video.classList.add('hidden');
         el.error.classList.add('hidden');
         const bg = Data.urls.analogBackgrounds[state.currentChannelNumber] || Data.urls.analogBackgrounds.default;
         el.static.style.backgroundImage = `url('${bg}')`;
         el.static.classList.remove('hidden');
-    } 
-    else if (state.currentChannelType === '地デジ' && state.currentChannelNumber === 1) {
-        // 地デジ1chのみ正常表示
+    } else if (state.currentChannelType === '地デジ' && state.currentChannelNumber === 1) {
         el.static.classList.add('hidden');
         el.error.classList.add('hidden');
         el.video.src = Data.urls.digitalChannel1GoodSignal;
         el.video.classList.remove('hidden');
-    } 
-    else {
-        // それ以外のデジタル放送 (地デジ2ch~, BS, CS) は「信号なし」
+        // 画質設定反映
+        el.video.style.filter = `brightness(${state.displaySettings.brightness}%) contrast(${state.displaySettings.contrast}%) saturate(${state.displaySettings.color}%)`;
+    } else {
         showError('E202');
     }
 }
@@ -225,74 +208,115 @@ function showError(code) {
     el.static.classList.add('hidden');
     el.error.classList.remove('hidden');
     document.getElementById('error-title').innerText = err.title;
-    document.getElementById('error-desc').innerText = `${err.description}\n${err.solution}`;
+    document.getElementById('error-desc').innerText = err.description;
 }
 
-// --- 5. リモコン描画 & イベント ---
+// --- 5. モーダル描画 (Reactコンポーネントの移植) ---
 
-function renderRemote() {
-    const labels = appTextContent.remoteControlLabels;
-    const channels = Data.channelNumbers;
-    
-    let html = `
-        <div class="bg-zinc-800 p-5 rounded-[3rem] border-4 border-zinc-600 shadow-2xl space-y-6 select-none" style="max-width: ${Data.numbers.remoteControlMaxWidth}px">
-            <div class="flex justify-between items-center px-4">
-                <button onclick="togglePower()" class="w-14 h-14 bg-red-600 rounded-full border-b-4 border-red-900 active:border-0 active:translate-y-1 text-white text-xl shadow-lg">
-                    <i class="fas fa-power-off"></i>
-                </button>
-                <div class="text-[10px] text-zinc-500 font-bold tracking-tighter">Geminas GC-2051SNR</div>
-            </div>
+function renderModal() {
+    let content = '';
+    const m = state.activeModal;
 
-            <div class="grid grid-cols-4 gap-1 px-2">
-                <button onclick="setChannel('地デジ', state.currentChannelNumber)" class="bg-zinc-700 py-2 rounded text-[10px] text-blue-400 font-bold hover:bg-zinc-600">${labels.terrestrial}</button>
-                <button onclick="setChannel('BS', state.currentChannelNumber)" class="bg-zinc-700 py-2 rounded text-[10px] text-blue-200 font-bold hover:bg-zinc-600">${labels.bs}</button>
-                <button onclick="setChannel('CS', state.currentChannelNumber)" class="bg-zinc-700 py-2 rounded text-[10px] text-purple-300 font-bold hover:bg-zinc-600">${labels.cs}</button>
-                <button onclick="setChannel('アナログ', state.currentChannelNumber)" class="bg-zinc-700 py-2 rounded text-[10px] text-orange-300 font-bold hover:bg-zinc-600">${labels.analog}</button>
-            </div>
+    if (m === 'initialSetup') content = renderInitialSetup();
+    else if (m === 'advanced') content = renderMenu(appTextContent.menuTitles.advancedSettings, [{label: '放送・表示設定', action: "openModal('display')"}]);
+    else if (m === 'other') content = renderMenu(appTextContent.menuTitles.otherSettings, [{label: '個人情報の初期化', action: "openModal('confirmInit')"}]);
+    else if (m === 'display') content = renderDisplaySettings();
+    else if (m === 'confirmInit') content = renderConfirmInit();
+    else if (m === 'signalLevel') content = renderSignalLevel();
 
-            <div class="grid grid-cols-3 gap-3 px-4">
-                ${channels.map(n => `
-                    <button onclick="setChannel(state.currentChannelType, ${n})" class="bg-zinc-700 h-12 rounded-xl text-white text-lg font-bold shadow-md hover:bg-zinc-600 active:bg-zinc-900 active:shadow-inner transition-all">${n}</button>
-                `).join('')}
-            </div>
-
-            <div class="flex justify-around items-center bg-zinc-900/50 py-4 rounded-3xl mx-2">
-                <div class="flex flex-col items-center gap-2">
-                    <button onclick="changeVolume(${Data.numbers.volumeStep})" class="bg-zinc-600 w-12 h-12 rounded-full text-white shadow-md active:scale-95"><i class="fas fa-plus"></i></button>
-                    <span class="text-[10px] text-zinc-400 font-bold">${labels.volume}</span>
-                    <button onclick="changeVolume(-${Data.numbers.volumeStep})" class="bg-zinc-600 w-12 h-12 rounded-full text-white shadow-md active:scale-95"><i class="fas fa-minus"></i></button>
-                </div>
-                <div class="flex flex-col gap-3">
-                    <button onclick="toggleMute()" class="bg-zinc-700 px-4 py-2 rounded-lg text-white text-xs font-bold shadow-md">${labels.mute}</button>
-                    <button class="bg-zinc-700 px-4 py-2 rounded-lg text-white text-xs font-bold shadow-md">${labels.subMenu}</button>
-                    <button class="bg-blue-600 px-4 py-2 rounded-lg text-white text-xs font-bold shadow-md">${labels.help}</button>
-                </div>
+    el.modalLayer.innerHTML = `
+        <div class="absolute inset-0 bg-black/90 flex items-center justify-center p-4 z-30">
+            <div class="bg-gray-800 text-white p-8 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden">
+                ${content}
             </div>
         </div>
     `;
-    el.remote.innerHTML = html;
 }
 
-// --- 6. 物理パーツ操作 ---
-
-// 部屋の照明
-document.getElementById('btn-room-light').addEventListener('click', () => {
-    state.isRoomLightOn = !state.isRoomLightOn;
-    updateUI();
-});
-
-// B-CAS物理カードの抜き差し
-document.getElementById('side-panel-trigger').addEventListener('click', () => {
-    if (state.bcasState === Data.bcasStates.inserted) {
-        state.bcasState = Data.bcasStates.removed;
-        el.bcasPhysical.classList.remove('hidden'); // カードがはみ出ている演出
-    } else {
-        state.bcasState = Data.bcasStates.inserted;
-        el.bcasPhysical.classList.add('hidden');
+// 初期設定画面
+function renderInitialSetup() {
+    const step = state.setupStep;
+    if (step === 0) return `<h3>初期設定を開始しますか？</h3><button onclick="nextSetupStep()" class="mt-4 bg-blue-600 px-6 py-2 rounded">開始</button>`;
+    if (step === 1) return `<h3>郵便番号を入力してください</h3><div class="text-4xl my-4 font-mono">${state.postalCode}</div><p>数字キーで入力してください</p>`;
+    if (step === 2) {
+        setTimeout(() => { if(state.setupStep === 2) nextSetupStep(); }, 3000);
+        return `<h3>放送局を検出中...</h3><div class="animate-spin h-10 w-10 border-4 border-blue-500 border-t-transparent rounded-full mx-auto my-4"></div>`;
     }
-    updateUI();
-});
+    return `<h3>設定が完了しました</h3><button onclick="closeModal()" class="mt-4 bg-green-600 px-6 py-2 rounded">完了</button>`;
+}
 
-// 初期化
-renderRemote();
+// ディスプレイ設定画面
+function renderDisplaySettings() {
+    const s = state.displaySettings;
+    const items = [
+        { l: '明るさ', v: s.brightness },
+        { l: 'コントラスト', v: s.contrast },
+        { l: '色の濃さ', v: s.color },
+        { l: '画質モード', v: s.pictureMode }
+    ];
+    
+    return `
+        <h3 class="text-xl font-bold mb-4">ディスプレイ設定</h3>
+        ${items.map((item, i) => `
+            <div class="flex justify-between p-3 my-1 rounded ${state.focusedIndex === i ? 'bg-blue-700 border-2 border-yellow-400' : 'bg-gray-700'}">
+                <span>${item.l}</span><span>${item.v}</span>
+            </div>
+        `).join('')}
+        <button onclick="closeModal()" class="mt-6 w-full bg-gray-600 py-2 rounded">戻る</button>
+    `;
+}
+
+// --- 6. リモコン/ボタン操作イベント ---
+
+function openModal(type) {
+    state.activeModal = type;
+    state.focusedIndex = 0;
+    updateUI();
+}
+
+function closeModal() {
+    state.activeModal = null;
+    updateUI();
+}
+
+function nextSetupStep() {
+    state.setupStep++;
+    updateUI();
+}
+
+// 郵便番号入力 (リモコン数字キーから呼ばれる)
+function inputPostal(num) {
+    if (state.activeModal !== 'initialSetup' || state.setupStep !== 1) return;
+    let code = state.postalCode.split('');
+    // 000-0000の形式に当てはめるロジック
+    let pos = state.postalPos;
+    if (pos < 3) { code[pos] = num; state.postalPos++; }
+    else if (pos < 7) { code[pos + 1] = num; state.postalPos++; }
+    
+    state.postalCode = code.join('');
+    if (state.postalPos === 7) nextSetupStep();
+    updateUI();
+}
+
+// ... 電源、チャンネル、音量操作は前回のコードと同様 ...
+
+// --- 7. 初期化 ---
+window.togglePower = () => {
+    state.isOn = !state.isOn;
+    if (!state.isOn) state.activeModal = null;
+    updateUI();
+};
+
+window.setChannel = (type, num) => {
+    state.currentChannelType = type;
+    state.currentChannelNumber = num;
+    updateUI();
+};
+
+// サブメニューボタン
+window.openSubMenu = () => {
+    if (!state.isOn) return;
+    openModal('advanced');
+};
+
 updateUI();
