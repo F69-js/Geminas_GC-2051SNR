@@ -1,4 +1,4 @@
-// --- 1. データ定義 (Data & appTextContent) ---
+// --- 1. データ定義 ---
 const Data = {
     numbers: {
         volumeMax: 100, volumeMin: 0, volumeStep: 1,
@@ -6,7 +6,7 @@ const Data = {
         signalUpdateInterval: 5000,
         signalThresholdRed: 30, signalThresholdOrange: 50,
         signalRandomRangeGoodMin: 60, signalRandomRangeGoodMax: 95,
-        remoteControlMaxWidth: 300 // リモコンの最大幅
+        remoteControlMaxWidth: 300
     },
     bcasStates: { inserted: 'inserted', removed: 'removed' },
     errorCodes: { bcasError: 'BCAS_ERR', e202: 'E202', e203: 'E203', e204: 'E204' },
@@ -14,8 +14,13 @@ const Data = {
     channelNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     subMenuActions: { programGuide: 'EPG', initialSetup: 'INIT', signalLevel: 'SIGNAL', displaySettings: 'DISP' },
     urls: {
-        // 先ほど指定されたリビングのGIFをデジタル放送の標準映像に設定
         digitalStandard: 'https://media4.giphy.com/media/rR3uq7dgpXWzC/giphy.gif?cid=ecf05e47a34a65bdcaec9475e013f7247e63f78df4e9ac910&rid=giphy.giphy.gif',
+        analogBackgrounds: {
+            1: 'https://mam-mam.net/javascript/gif/img1/sablal128.gif',
+            2: 'https://mam-mam.net/javascript/gif/img1/sablaf128.gif',
+            3: 'https://mam-mam.net/javascript/gif/img1/sablan128.gif',
+            default: "https://mam-mam.net/javascript/gif/img1/sablaf096.gif",
+        },
         placeholderVirtualTv: 'https://placehold.jp/24/000000/ffffff/800x450.png?text='
     }
 };
@@ -28,7 +33,7 @@ const appTextContent = {
     remoteControlLabels: {
         power: "電源", back: "戻る", channel: "チャンネル", volume: "音量",
         ok: "決定", help: "ヘルプ", subMenu: "サブメニュー",
-        terrestrial: "地デジ", bs: "BS", cs: "CS",アナログ: "アナログ"
+        terrestrial: "地デジ", bs: "BS", cs: "CS", アナログ: "アナログ"
     },
     errorMessages: {
         BCAS_ERR: { title: "B-CASカードエラー", description: "カードを正しく挿入してください。" },
@@ -125,17 +130,20 @@ function displayOsd(msg, isCh = false) {
 // --- 5. レンダリングエンジン ---
 
 function renderAll() {
-    // 1. テレビ本体の状態
     if (state.isOn) {
         el.powerOffScreen.classList.add('hidden');
         el.ledPower.className = "w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_#22c55e]";
+        
         if (state.currentChannel.type === 'アナログ') {
             el.tvScreenImg.classList.add('hidden');
             el.staticLayer.classList.remove('hidden');
+            // アナログチャンネルごとの背景切り替え
+            const bg = Data.urls.analogBackgrounds[state.currentChannel.number] || Data.urls.analogBackgrounds.default;
+            el.staticLayer.style.backgroundImage = `url('${bg}')`;
         } else {
             el.staticLayer.classList.add('hidden');
             el.tvScreenImg.classList.remove('hidden');
-            el.tvScreenImg.src = Data.urls.digitalStandard; // 記憶したGIFを常に使用
+            el.tvScreenImg.src = Data.urls.digitalStandard;
         }
     } else {
         el.powerOffScreen.classList.remove('hidden');
@@ -144,7 +152,6 @@ function renderAll() {
         el.ledPower.className = "w-2 h-2 rounded-full bg-red-900";
     }
 
-    // 2. エラー表示
     if (state.isOn && state.currentError) {
         const err = appTextContent.errorMessages[state.currentError];
         el.errorTitle.innerText = err.title;
@@ -155,7 +162,6 @@ function renderAll() {
         el.errorLayer.classList.add('hidden');
     }
 
-    // 3. モーダル表示
     el.modalLayer.classList.toggle('hidden', !state.showSubMenu);
     if (state.showSubMenu) {
         el.modalLayer.innerHTML = `
@@ -169,20 +175,15 @@ function renderAll() {
             </div>`;
     }
 
-    // 4. リモコンのボタン無効化ロジックの反映
     updateRemoteButtonStates();
 }
 
-// リモコンの各ボタンの活性・非活性を制御
 function updateRemoteButtonStates() {
     const isE204Active = state.currentError === Data.errorCodes.e204;
     const isE203Active = state.currentError === Data.errorCodes.e203;
-    
-    // E204/E203時はサブメニューが開いていない限り、CH/Vol/数字ボタンを無効化
     const isChannelVolumeNumberDisabled = !state.isOn || state.isProcessing || ((isE204Active || isE203Active) && !state.showSubMenu);
     const isMenuAccessDisabled = !state.isOn || state.isProcessing || ((isE204Active || isE203Active) && !state.showSubMenu);
 
-    // リモコン内の各要素を走査
     document.querySelectorAll('.rem-btn-cvn').forEach(btn => btn.disabled = isChannelVolumeNumberDisabled);
     document.querySelectorAll('.rem-btn-menu').forEach(btn => btn.disabled = isMenuAccessDisabled);
     
@@ -193,12 +194,11 @@ function updateRemoteButtonStates() {
     if (okBtn) okBtn.disabled = !state.isOn || state.isProcessing;
 }
 
-// --- 6. リモコン描画 (HTML移植) ---
+// --- 6. リモコン描画 (DPAD修正版) ---
 
 function renderRemote() {
     el.remoteArea.innerHTML = `
         <div class="bg-gray-700 p-4 rounded-3xl shadow-2xl flex flex-col items-center w-full max-w-[${Data.numbers.remoteControlMaxWidth}px] mx-auto mt-8 relative">
-            <!-- 電源ボタン -->
             <div class="absolute top-2 left-2 flex flex-col items-center z-10">
                 <button id="rem-power" class="w-10 h-10 rounded-full font-bold text-lg shadow-md transition-all duration-200 flex items-center justify-center bg-red-800 hover:bg-red-700 text-white">
                     <span class="flex"><span class="text-xs">・</span><span class="text-xs">・</span><span class="text-xs">・</span></span>
@@ -206,52 +206,59 @@ function renderRemote() {
                 <span class="text-gray-300 text-xs mt-1">${appTextContent.remoteControlLabels.power}</span>
             </div>
 
-            <!-- 戻るボタン -->
             <button id="rem-back" class="rem-btn-menu absolute top-2 right-2 w-10 h-10 rounded-full bg-gray-700 hover:bg-gray-500 text-white flex items-center justify-center text-lg shadow-md disabled:opacity-50">
                 <i class="fas fa-undo"></i>
             </button>
 
-            <!-- CH & DPAD & Vol -->
-            <div class="flex justify-center items-center w-full gap-4 mb-4 mt-16">
+            <div class="flex justify-center items-center w-full gap-2 mb-4 mt-16">
                 <div class="flex flex-col items-center">
                     <span class="text-gray-300 text-xs mb-1">${appTextContent.remoteControlLabels.channel}</span>
-                    <button class="rem-btn-cvn w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md mb-1" id="rem-ch-up">CH+</button>
-                    <button class="rem-btn-cvn w-14 h-14 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md" id="rem-ch-down">CH-</button>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md mb-1" id="rem-ch-up">CH+</button>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md" id="rem-ch-down">CH-</button>
                 </div>
 
-                <div class="grid grid-cols-3 grid-rows-3 gap-1 w-40 h-40 bg-gray-600 rounded-full p-1">
-                    <button class="rem-btn-cvn col-start-2 row-start-1 w-10 h-10 rounded-full bg-gray-700 text-white m-auto" id="rem-up"><i class="fas fa-chevron-up"></i></button>
-                    <button class="rem-btn-cvn col-start-1 row-start-2 w-10 h-10 rounded-full bg-gray-700 text-white m-auto" id="rem-left"><i class="fas fa-chevron-left"></i></button>
-                    <button class="col-start-2 row-start-2 w-14 h-14 rounded-full bg-red-600 text-white font-bold text-sm m-auto" id="rem-ok">${appTextContent.remoteControlLabels.ok}</button>
-                    <button class="rem-btn-cvn col-start-3 row-start-2 w-10 h-10 rounded-full bg-gray-700 text-white m-auto" id="rem-right"><i class="fas fa-chevron-right"></i></button>
-                    <button class="rem-btn-cvn col-start-2 row-start-3 w-10 h-10 rounded-full bg-gray-700 text-white m-auto" id="rem-down"><i class="fas fa-chevron-down"></i></button>
+                <!-- 修正されたDPADレイアウト -->
+                <div class="grid grid-cols-3 grid-rows-3 gap-0 w-36 h-36 bg-gray-600 rounded-full p-2 relative">
+                    <div class="col-start-2 row-start-1 flex justify-center items-start">
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-up"><i class="fas fa-chevron-up"></i></button>
+                    </div>
+                    <div class="col-start-1 row-start-2 flex justify-start items-center">
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-left"><i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div class="col-start-2 row-start-2 flex justify-center items-center">
+                        <button class="w-12 h-12 rounded-full bg-red-600 text-white font-bold text-xs shadow-md" id="rem-ok">${appTextContent.remoteControlLabels.ok}</button>
+                    </div>
+                    <div class="col-start-3 row-start-2 flex justify-end items-center">
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-right"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    <div class="col-start-2 row-start-3 flex justify-center items-end">
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-down"><i class="fas fa-chevron-down"></i></button>
+                    </div>
                 </div>
 
                 <div class="flex flex-col items-center">
                     <span class="text-gray-300 text-xs mb-1">${appTextContent.remoteControlLabels.volume}</span>
-                    <button class="rem-btn-cvn w-14 h-14 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-md mb-1" id="rem-vol-up">音量+</button>
-                    <button class="rem-btn-cvn w-14 h-14 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-md" id="rem-vol-down">音量-</button>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md mb-1" id="rem-vol-up">音量+</button>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md" id="rem-vol-down">音量-</button>
                 </div>
             </div>
 
-            <!-- 数字キー -->
-            <div class="grid grid-cols-3 gap-1 w-full mb-2">
-                ${Data.channelNumbers.map(n => `<button class="rem-btn-cvn w-full h-14 rounded-full bg-gray-600 text-white font-bold rem-num" data-num="${n}">${n}</button>`).join('')}
+            <div class="grid grid-cols-3 gap-1 w-full mb-2 px-2">
+                ${Data.channelNumbers.map(n => `<button class="rem-btn-cvn w-full h-12 rounded-full bg-gray-600 text-white font-bold rem-num text-sm" data-num="${n}">${n}</button>`).join('')}
             </div>
 
-            <!-- 放送切替 -->
-            <div class="flex flex-row gap-1 w-full justify-around mb-2">
-                ${Data.channelTypes.map(t => `<button class="rem-btn-cvn flex-1 h-14 rounded-full bg-gray-600 text-white font-bold text-[0.65rem] rem-type" data-type="${t}">${t}</button>`).join('')}
+            <div class="flex flex-row gap-1 w-full justify-around mb-2 px-1">
+                ${Data.channelTypes.map(t => `<button class="rem-btn-cvn flex-1 h-12 rounded-full bg-gray-600 text-white font-bold text-[0.6rem] rem-type" data-type="${t}">${t}</button>`).join('')}
             </div>
 
-            <!-- ヘルプ -->
             <button id="rem-help" class="rem-btn-menu w-full h-10 rounded-full bg-gray-600 text-white font-bold text-sm mb-2">
                 <i class="fas fa-question-circle mr-1"></i> ${appTextContent.remoteControlLabels.help}
             </button>
 
-            <!-- サブメニューボタン -->
             <div class="flex flex-col items-center">
-                <button id="rem-submenu" class="w-10 h-10 rounded-full bg-gray-600 hover:bg-gray-500 text-white shadow-md"></button>
+                <button id="rem-submenu" class="w-10 h-10 rounded-full bg-gray-600 hover:bg-gray-500 text-white shadow-md flex items-center justify-center">
+                    <div class="w-1 h-1 bg-white rounded-full"></div>
+                </button>
                 <span class="text-gray-300 text-xs mt-1">${appTextContent.remoteControlLabels.subMenu}</span>
             </div>
 
@@ -300,6 +307,23 @@ function setupEventListeners() {
             renderAll();
         }
     });
+
+    // 物理パネルのB-CAS抜き差し
+    document.getElementById('side-panel-trigger').onclick = () => {
+        if (!state.isOn) return;
+        if (state.bcasState === Data.bcasStates.inserted) {
+            state.bcasState = Data.bcasStates.removed;
+            state.currentError = Data.errorCodes.bcasError;
+        } else {
+            state.bcasState = Data.bcasStates.inserted;
+            state.currentError = null;
+            checkCurrentChannelError();
+        }
+        renderAll();
+    };
+
+    // 物理電源ボタン
+    document.getElementById('btn-physical-power').onclick = handlePowerToggle;
 }
 
 function handleChannelChange(dir) {
@@ -317,5 +341,4 @@ function handleVolumeChange(dir) {
     renderAll();
 }
 
-// 実行
 init();
