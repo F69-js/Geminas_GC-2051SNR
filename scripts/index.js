@@ -12,7 +12,7 @@ const Data = {
     errorCodes: { bcasError: 'BCAS_ERR', e202: 'E202', e203: 'E203', e204: 'E204' },
     channelTypes: ['地デジ', 'BS', 'CS', 'アナログ'],
     channelNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    subMenuActions: { programGuide: 'EPG', initialSetup: 'INIT', signalLevel: 'SIGNAL', displaySettings: 'DISP' },
+    subMenuActions: ['番組表', '初期設定', '信号レベル', '映像設定'],
     urls: {
         digitalStandard: 'https://media4.giphy.com/media/rR3uq7dgpXWzC/giphy.gif?cid=ecf05e47a34a65bdcaec9475e013f7247e63f78df4e9ac910&rid=giphy.giphy.gif',
         analogBackgrounds: {
@@ -20,8 +20,7 @@ const Data = {
             2: 'https://mam-mam.net/javascript/gif/img1/sablaf128.gif',
             3: 'https://mam-mam.net/javascript/gif/img1/sablan128.gif',
             default: "https://mam-mam.net/javascript/gif/img1/sablaf096.gif",
-        },
-        placeholderVirtualTv: 'https://placehold.jp/24/000000/ffffff/800x450.png?text='
+        }
     }
 };
 
@@ -51,15 +50,13 @@ let state = {
     volume: 50,
     currentError: null,
     showSubMenu: false,
-    isRoomLightOn: true,
-    bcasState: Data.bcasStates.inserted,
+    showHelp: false, // ヘルプ表示フラグ
     focusedSubMenuItemIndex: 0,
     signalLevels: {}
 };
 
 // --- 3. DOM参照 ---
 const el = {
-    roomBg: document.getElementById('room-bg'),
     tvScreenImg: document.getElementById('tv-screen-img'),
     powerOffScreen: document.getElementById('power-off-screen'),
     staticLayer: document.getElementById('static-layer'),
@@ -71,7 +68,6 @@ const el = {
     volValue: document.getElementById('vol-value'),
     modalLayer: document.getElementById('modal-layer'),
     ledPower: document.getElementById('led-power'),
-    bcasCard: document.getElementById('bcas-card-physical'),
     remoteArea: document.getElementById('remote-area')
 };
 
@@ -111,6 +107,7 @@ function handlePowerToggle() {
     state.isOn = !state.isOn;
     if (!state.isOn) {
         state.showSubMenu = false;
+        state.showHelp = false;
         state.currentError = null;
     } else {
         checkCurrentChannelError();
@@ -137,7 +134,6 @@ function renderAll() {
         if (state.currentChannel.type === 'アナログ') {
             el.tvScreenImg.classList.add('hidden');
             el.staticLayer.classList.remove('hidden');
-            // アナログチャンネルごとの背景切り替え
             const bg = Data.urls.analogBackgrounds[state.currentChannel.number] || Data.urls.analogBackgrounds.default;
             el.staticLayer.style.backgroundImage = `url('${bg}')`;
         } else {
@@ -152,6 +148,7 @@ function renderAll() {
         el.ledPower.className = "w-2 h-2 rounded-full bg-red-900";
     }
 
+    // エラーレイヤー
     if (state.isOn && state.currentError) {
         const err = appTextContent.errorMessages[state.currentError];
         el.errorTitle.innerText = err.title;
@@ -162,17 +159,37 @@ function renderAll() {
         el.errorLayer.classList.add('hidden');
     }
 
-    el.modalLayer.classList.toggle('hidden', !state.showSubMenu);
+    // モーダルレイヤー (サブメニュー or ヘルプ)
+    el.modalLayer.classList.toggle('hidden', !state.showSubMenu && !state.showHelp);
+    el.modalLayer.innerHTML = '';
+    
     if (state.showSubMenu) {
         el.modalLayer.innerHTML = `
-            <div class="absolute left-4 top-4 bg-gray-900 bg-opacity-90 p-4 rounded-lg text-white border border-gray-700">
-                <h3 class="font-bold mb-2 border-b border-gray-600">サブメニュー</h3>
+            <div class="absolute left-10 top-10 bg-gray-900 bg-opacity-95 p-6 rounded-xl text-white border-2 border-blue-500 shadow-2xl min-w-[200px]">
+                <h3 class="font-bold mb-4 text-blue-400 border-b border-gray-700 pb-2">サブメニュー</h3>
                 <div class="flex flex-col gap-2">
-                    ${['番組表', '初期設定', '信号レベル', '映像設定'].map((t, i) => `
-                        <div class="px-3 py-1 rounded ${state.focusedSubMenuItemIndex === i ? 'bg-blue-600' : ''}">${t}</div>
+                    ${Data.subMenuActions.map((t, i) => `
+                        <div class="px-4 py-2 rounded-lg transition-colors ${state.focusedSubMenuItemIndex === i ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-400'}">
+                            ${state.focusedSubMenuItemIndex === i ? '▶ ' : '&nbsp;&nbsp;'} ${t}
+                        </div>
                     `).join('')}
                 </div>
             </div>`;
+    } else if (state.showHelp) {
+        el.modalLayer.innerHTML = `
+            <div class="absolute inset-0 flex items-center justify-center p-10 bg-black bg-opacity-80">
+                <div class="bg-gray-800 p-8 rounded-2xl border border-gray-600 max-w-lg text-white">
+                    <h2 class="text-2xl font-bold mb-4 flex items-center"><i class="fas fa-question-circle mr-3 text-blue-400"></i>ヘルプセンター</h2>
+                    <p class="text-gray-300 mb-6">困ったときは、以下の操作をお試しください：</p>
+                    <ul class="list-disc list-inside space-y-2 text-sm text-gray-400">
+                        <li>映像が出ない：入力切替やチャンネルを確認してください。</li>
+                        <li>E202/E203エラー：アンテナ接続を確認してください。</li>
+                        <li>B-CASエラー：カードを一度抜き、奥まで挿し直してください。</li>
+                    </ul>
+                    <button id="help-close-btn" class="mt-8 w-full py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-bold">閉じる</button>
+                </div>
+            </div>`;
+        document.getElementById('help-close-btn').onclick = () => { state.showHelp = false; renderAll(); };
     }
 
     updateRemoteButtonStates();
@@ -187,14 +204,11 @@ function updateRemoteButtonStates() {
     document.querySelectorAll('.rem-btn-cvn').forEach(btn => btn.disabled = isChannelVolumeNumberDisabled);
     document.querySelectorAll('.rem-btn-menu').forEach(btn => btn.disabled = isMenuAccessDisabled);
     
-    const powerBtn = document.getElementById('rem-power');
-    if (powerBtn) powerBtn.disabled = state.isProcessing;
-
-    const okBtn = document.getElementById('rem-ok');
-    if (okBtn) okBtn.disabled = !state.isOn || state.isProcessing;
+    document.getElementById('rem-power').disabled = state.isProcessing;
+    document.getElementById('rem-ok').disabled = !state.isOn || state.isProcessing;
 }
 
-// --- 6. リモコン描画 (DPAD修正版) ---
+// --- 6. リモコン描画 ---
 
 function renderRemote() {
     el.remoteArea.innerHTML = `
@@ -212,34 +226,33 @@ function renderRemote() {
 
             <div class="flex justify-center items-center w-full gap-2 mb-4 mt-16">
                 <div class="flex flex-col items-center">
-                    <span class="text-gray-300 text-xs mb-1">${appTextContent.remoteControlLabels.channel}</span>
-                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md mb-1" id="rem-ch-up">CH+</button>
-                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md" id="rem-ch-down">CH-</button>
+                    <span class="text-gray-300 text-xs mb-1">CH</span>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-blue-600 text-white font-bold text-xs mb-1" id="rem-ch-up">+</button>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-blue-600 text-white font-bold text-xs" id="rem-ch-down">-</button>
                 </div>
 
-                <!-- 修正されたDPADレイアウト -->
                 <div class="grid grid-cols-3 grid-rows-3 gap-0 w-36 h-36 bg-gray-600 rounded-full p-2 relative">
                     <div class="col-start-2 row-start-1 flex justify-center items-start">
-                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-up"><i class="fas fa-chevron-up"></i></button>
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white flex items-center justify-center" id="rem-up"><i class="fas fa-chevron-up"></i></button>
                     </div>
                     <div class="col-start-1 row-start-2 flex justify-start items-center">
-                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-left"><i class="fas fa-chevron-left"></i></button>
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white flex items-center justify-center" id="rem-left"><i class="fas fa-chevron-left"></i></button>
                     </div>
                     <div class="col-start-2 row-start-2 flex justify-center items-center">
-                        <button class="w-12 h-12 rounded-full bg-red-600 text-white font-bold text-xs shadow-md" id="rem-ok">${appTextContent.remoteControlLabels.ok}</button>
+                        <button class="w-12 h-12 rounded-full bg-red-600 text-white font-bold text-xs shadow-md" id="rem-ok">決定</button>
                     </div>
                     <div class="col-start-3 row-start-2 flex justify-end items-center">
-                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-right"><i class="fas fa-chevron-right"></i></button>
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white flex items-center justify-center" id="rem-right"><i class="fas fa-chevron-right"></i></button>
                     </div>
                     <div class="col-start-2 row-start-3 flex justify-center items-end">
-                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white shadow-sm flex items-center justify-center" id="rem-down"><i class="fas fa-chevron-down"></i></button>
+                        <button class="rem-btn-cvn w-9 h-9 rounded-full bg-gray-700 text-white flex items-center justify-center" id="rem-down"><i class="fas fa-chevron-down"></i></button>
                     </div>
                 </div>
 
                 <div class="flex flex-col items-center">
-                    <span class="text-gray-300 text-xs mb-1">${appTextContent.remoteControlLabels.volume}</span>
-                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md mb-1" id="rem-vol-up">音量+</button>
-                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md" id="rem-vol-down">音量-</button>
+                    <span class="text-gray-300 text-xs mb-1">音量</span>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-purple-600 text-white font-bold text-xs mb-1" id="rem-vol-up">+</button>
+                    <button class="rem-btn-cvn w-12 h-12 rounded-full bg-purple-600 text-white font-bold text-xs" id="rem-vol-down">-</button>
                 </div>
             </div>
 
@@ -252,14 +265,14 @@ function renderRemote() {
             </div>
 
             <button id="rem-help" class="rem-btn-menu w-full h-10 rounded-full bg-gray-600 text-white font-bold text-sm mb-2">
-                <i class="fas fa-question-circle mr-1"></i> ${appTextContent.remoteControlLabels.help}
+                <i class="fas fa-question-circle mr-1"></i> ヘルプ
             </button>
 
             <div class="flex flex-col items-center">
                 <button id="rem-submenu" class="w-10 h-10 rounded-full bg-gray-600 hover:bg-gray-500 text-white shadow-md flex items-center justify-center">
                     <div class="w-1 h-1 bg-white rounded-full"></div>
                 </button>
-                <span class="text-gray-300 text-xs mt-1">${appTextContent.remoteControlLabels.subMenu}</span>
+                <span class="text-gray-300 text-xs mt-1">サブメニュー</span>
             </div>
 
             <div class="mt-4 text-gray-400 text-lg font-bold select-none italic">Geminas</div>
@@ -274,25 +287,46 @@ function setupEventListeners() {
         const btn = e.target.closest('button');
         if (!btn || btn.disabled) return;
 
-        if (btn.id === 'rem-power') handlePowerToggle();
+        // 電源は常に動作
+        if (btn.id === 'rem-power') { handlePowerToggle(); return; }
+        
+        // 電源OFF時は他を受け付けない
         if (!state.isOn) return;
 
+        // サブメニュー操作
+        if (state.showSubMenu) {
+            if (btn.id === 'rem-up') {
+                state.focusedSubMenuItemIndex = (state.focusedSubMenuItemIndex - 1 + Data.subMenuActions.length) % Data.subMenuActions.length;
+                renderAll();
+                return;
+            }
+            if (btn.id === 'rem-down') {
+                state.focusedSubMenuItemIndex = (state.focusedSubMenuItemIndex + 1) % Data.subMenuActions.length;
+                renderAll();
+                return;
+            }
+            if (btn.id === 'rem-ok') {
+                console.log("選択:", Data.subMenuActions[state.focusedSubMenuItemIndex]);
+                state.showSubMenu = false;
+                renderAll();
+                return;
+            }
+            if (btn.id === 'rem-back' || btn.id === 'rem-submenu') {
+                state.showSubMenu = false;
+                renderAll();
+                return;
+            }
+        }
+
+        // 通常操作
         if (btn.id === 'rem-ch-up') handleChannelChange('up');
         if (btn.id === 'rem-ch-down') handleChannelChange('down');
         if (btn.id === 'rem-vol-up') handleVolumeChange('up');
         if (btn.id === 'rem-vol-down') handleVolumeChange('down');
+        if (btn.id === 'rem-submenu') { state.showSubMenu = true; state.showHelp = false; renderAll(); }
+        if (btn.id === 'rem-help') { state.showHelp = true; state.showSubMenu = false; renderAll(); }
+        if (btn.id === 'rem-back') { state.showHelp = false; state.showSubMenu = false; renderAll(); }
         
-        if (btn.id === 'rem-submenu') {
-            state.showSubMenu = !state.showSubMenu;
-            state.focusedSubMenuItemIndex = 0;
-            renderAll();
-        }
-
-        if (btn.id === 'rem-ok') {
-            if (state.showSubMenu) state.showSubMenu = false;
-            renderAll();
-        }
-
         if (btn.classList.contains('rem-num')) {
             state.currentChannel.number = parseInt(btn.dataset.num);
             checkCurrentChannelError();
@@ -307,23 +341,6 @@ function setupEventListeners() {
             renderAll();
         }
     });
-
-    // 物理パネルのB-CAS抜き差し
-    document.getElementById('side-panel-trigger').onclick = () => {
-        if (!state.isOn) return;
-        if (state.bcasState === Data.bcasStates.inserted) {
-            state.bcasState = Data.bcasStates.removed;
-            state.currentError = Data.errorCodes.bcasError;
-        } else {
-            state.bcasState = Data.bcasStates.inserted;
-            state.currentError = null;
-            checkCurrentChannelError();
-        }
-        renderAll();
-    };
-
-    // 物理電源ボタン
-    document.getElementById('btn-physical-power').onclick = handlePowerToggle;
 }
 
 function handleChannelChange(dir) {
