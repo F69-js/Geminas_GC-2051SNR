@@ -26,7 +26,7 @@ const Data = {
         placeholderVirtualTv: 'https://placehold.jp/24/000000/ffffff/800x450.png?text=',
         placeholderNoSignal: 'https://placehold.jp/24/222222/ffffff/800x450.png?text=',
         analogBackgrounds: { default: 'https://media.giphy.com/media/oEI9uWUicLmr6/giphy.gif' },
-        digitalChannel1GoodSignal: 'https://images.unsplash.com/photo-1522441815192-d9f04eb0615c?auto=format&fit=crop&w=800&q=80'
+        digitalChannel1GoodSignal: 'https://media4.giphy.com/media/rR3uq7dgpXWzC/giphy.gif?cid=ecf05e47a34a65bdcaec9475e013f7247e63f78df4e9ac910&rid=giphy.giphy.gif'
     }
 };
 
